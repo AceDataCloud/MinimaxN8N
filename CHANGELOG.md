@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Add node version 1.1 with optional generation settings and the ending frame in Options. Version 1 workflows keep their existing form, inputs, and request defaults.
+
 ## 0.1.2 — 2026-11-28
 
 - Show MiniMax H3 as the node name and use the matching service name in credentials.

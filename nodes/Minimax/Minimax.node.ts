@@ -24,7 +24,7 @@ export class Minimax implements INodeType {
     name: "minimax",
     icon: { light: "file:icon.png", dark: "file:icon.dark.png" },
     group: ["transform"],
-    version: 1,
+    version: [1, 1.1],
     subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
     description:
       "Generate MiniMax H3 videos from text, frames and multimodal references, and track tasks in n8n through AceDataCloud.",

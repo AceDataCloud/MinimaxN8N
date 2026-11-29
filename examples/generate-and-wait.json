@@ -25,16 +25,12 @@
       "id": "create",
       "name": "Create",
       "type": "@acedatacloud/n8n-nodes-minimax.minimax",
-      "typeVersion": 1,
+      "typeVersion": 1.1,
       "position": [220, 0],
       "parameters": {
         "resource": "video",
         "operation": "generate",
-        "model": "MiniMax-H3",
         "prompt": "A paper boat floating across a calm blue pond, gentle camera movement",
-        "resolution": "768P",
-        "duration": 4,
-        "ratio": "16:9",
         "simplify": true
       },
       "retryOnFail": false
@@ -82,7 +78,7 @@
       "id": "get-task",
       "name": "Get Task",
       "type": "@acedatacloud/n8n-nodes-minimax.minimax",
-      "typeVersion": 1,
+      "typeVersion": 1.1,
       "position": [880, 0],
       "parameters": {
         "resource": "task",

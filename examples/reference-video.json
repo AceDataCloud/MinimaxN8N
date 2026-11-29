@@ -25,16 +25,12 @@
       "id": "create",
       "name": "Create",
       "type": "@acedatacloud/n8n-nodes-minimax.minimax",
-      "typeVersion": 1,
+      "typeVersion": 1.1,
       "position": [220, 0],
       "parameters": {
         "resource": "video",
         "operation": "reference",
-        "model": "MiniMax-H3",
         "prompt": "Create a gentle cinematic movement inspired by this reference",
-        "resolution": "768P",
-        "duration": 4,
-        "ratio": "16:9",
         "simplify": true,
         "imageUrls": "https://cdn.acedata.cloud/b1c82e4937.png"
       },
@@ -83,7 +79,7 @@
       "id": "get-task",
       "name": "Get Task",
       "type": "@acedatacloud/n8n-nodes-minimax.minimax",
-      "typeVersion": 1,
+      "typeVersion": 1.1,
       "position": [880, 0],
       "parameters": {
         "resource": "task",
