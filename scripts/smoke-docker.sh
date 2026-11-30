@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 package_name="$(node -p "require('./package.json').name")"
+package_version="$(node -p "require('./package.json').version")"
 mkdir -p artifacts
 # No credential is supplied: this must fail at credential resolution, never call the API.
 docker run --rm --user root \
@@ -9,11 +10,12 @@ docker run --rm --user root \
   -e N8N_VERSION_NOTIFICATIONS_ENABLED=false \
   -e N8N_TEMPLATES_ENABLED=false \
   -e PACKAGE_NAME="$package_name" \
+  -e PACKAGE_VERSION="$package_version" \
   --entrypoint /bin/sh n8nio/n8n:2.42.3 -ec '
     mkdir -p "/home/node/.n8n/nodes/node_modules/$PACKAGE_NAME"
     cp -R /package/dist "/home/node/.n8n/nodes/node_modules/$PACKAGE_NAME/"
     cp /package/package.json "/home/node/.n8n/nodes/node_modules/$PACKAGE_NAME/"
-    printf "{\"dependencies\":{\"%s\":\"0.1.0\"}}" "$PACKAGE_NAME" > /home/node/.n8n/nodes/package.json
+    printf "{\"dependencies\":{\"%s\":\"%s\"}}" "$PACKAGE_NAME" "$PACKAGE_VERSION" > /home/node/.n8n/nodes/package.json
     export NODE_PATH=/usr/local/lib/node_modules/n8n/node_modules
     export N8N_USER_FOLDER=/home/node
     n8n import:workflow --input=/package/tests/load-workflow.json

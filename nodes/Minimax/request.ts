@@ -48,12 +48,19 @@ export function buildRequest(
   const prompt = requiredText(get("prompt"), "Prompt");
   if ([...prompt].length > 7000)
     throw new Error("Prompt must not exceed 7000 characters");
+  const usesOptions = context.getNode().typeVersion >= 1.1;
+  const options = usesOptions ? object(get("options", {})) : undefined;
+  const setting = (name: string, fallback: IDataObject[string]) =>
+    options ? (options[name] ?? fallback) : get(name, fallback);
   const content: IDataObject[] = [{ type: "text", text: prompt }];
   const body: IDataObject = {
-    model: choice(get("model", "MiniMax-H3"), "Model", ["MiniMax-H3"]),
+    model: choice(setting("model", "MiniMax-H3"), "Model", ["MiniMax-H3"]),
     content,
-    resolution: choice(get("resolution", "768P"), "Resolution", ["768P", "2K"]),
-    duration: integer(get("duration", 4), "Duration", 4, 15),
+    resolution: choice(setting("resolution", "768P"), "Resolution", [
+      "768P",
+      "2K",
+    ]),
+    duration: integer(setting("duration", 4), "Duration", 4, 15),
     async: true,
   };
   if (operation === "frames") {
@@ -62,15 +69,16 @@ export function buildRequest(
       image_url: { url: mediaUrl(get("firstFrameUrl"), "image") },
       role: "first_frame",
     });
-    if (get("lastFrameUrl", ""))
+    const lastFrame = setting("lastFrameUrl", "");
+    if (lastFrame)
       content.push({
         type: "image_url",
-        image_url: { url: mediaUrl(get("lastFrameUrl"), "image") },
+        image_url: { url: mediaUrl(lastFrame, "image") },
         role: "last_frame",
       });
     body.ratio = "adaptive";
   } else {
-    body.ratio = choice(get("ratio", "16:9"), "Aspect ratio", [
+    body.ratio = choice(setting("ratio", "16:9"), "Aspect ratio", [
       "adaptive",
       "21:9",
       "16:9",
@@ -100,6 +108,6 @@ export function buildRequest(
         throw new Error("Provide at most 12 reference media files in total");
     }
   }
-  callback(object(get("options", {})), body);
+  callback(options ?? object(get("options", {})), body);
   return { endpoint: "/minimax/videos", body };
 }

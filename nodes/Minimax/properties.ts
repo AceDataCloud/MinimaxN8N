@@ -1,4 +1,86 @@
 import type { INodeProperties } from "n8n-workflow";
+const model: INodeProperties = {
+  displayName: "Model",
+  name: "model",
+  type: "options",
+  default: "MiniMax-H3",
+  options: [
+    {
+      name: "MiniMax-H3",
+      value: "MiniMax-H3",
+    },
+  ],
+};
+
+const resolution: INodeProperties = {
+  displayName: "Resolution",
+  name: "resolution",
+  type: "options",
+  default: "768P",
+  options: [
+    {
+      name: "768P",
+      value: "768P",
+    },
+    {
+      name: "2K",
+      value: "2K",
+    },
+  ],
+};
+
+const duration: INodeProperties = {
+  displayName: "Duration",
+  name: "duration",
+  type: "number",
+  default: 4,
+  typeOptions: {
+    minValue: 4,
+    maxValue: 15,
+    numberPrecision: 0,
+  },
+  description: "Output duration in seconds",
+};
+
+const aspectRatio: INodeProperties = {
+  displayName: "Aspect Ratio",
+  name: "ratio",
+  type: "options",
+  default: "16:9",
+  options: [
+    { name: "1:1", value: "1:1" },
+    { name: "16:9", value: "16:9" },
+    { name: "21:9", value: "21:9" },
+    { name: "3:4", value: "3:4" },
+    { name: "4:3", value: "4:3" },
+    { name: "9:16", value: "9:16" },
+    { name: "Adaptive", value: "adaptive" },
+  ],
+  description:
+    "Text generation requires a fixed ratio. Frame animation uses adaptive.",
+};
+
+const lastFrame: INodeProperties = {
+  displayName: "Last Frame URL",
+  name: "lastFrameUrl",
+  type: "string",
+  default: "",
+  description: "Optional ending frame",
+};
+
+const videoSettings = [model, resolution, duration];
+
+function versioned(
+  field: INodeProperties,
+  version: number,
+  show: Record<string, string[]> = {},
+): INodeProperties {
+  return {
+    ...field,
+    displayOptions: { show: { ...show, "@version": [version] } },
+  };
+}
+
 export const properties: INodeProperties[] = [
   {
     displayName: "Resource",
@@ -118,84 +200,11 @@ export const properties: INodeProperties[] = [
     },
     description: "Describe the video in up to 7000 characters",
   },
-  {
-    displayName: "Model",
-    name: "model",
-    type: "options",
-    default: "MiniMax-H3",
-    displayOptions: {
-      show: {
-        resource: ["video"],
-      },
-    },
-    options: [
-      {
-        name: "MiniMax-H3",
-        value: "MiniMax-H3",
-      },
-    ],
-  },
-  {
-    displayName: "Resolution",
-    name: "resolution",
-    type: "options",
-    default: "768P",
-    displayOptions: {
-      show: {
-        resource: ["video"],
-      },
-    },
-    options: [
-      {
-        name: "768P",
-        value: "768P",
-      },
-      {
-        name: "2K",
-        value: "2K",
-      },
-    ],
-  },
-  {
-    displayName: "Duration",
-    name: "duration",
-    type: "number",
-    default: 4,
-    displayOptions: {
-      show: {
-        resource: ["video"],
-      },
-    },
-    typeOptions: {
-      minValue: 4,
-      maxValue: 15,
-      numberPrecision: 0,
-    },
-    description: "Output duration in seconds",
-  },
-  {
-    displayName: "Aspect Ratio",
-    name: "ratio",
-    type: "options",
-    default: "16:9",
-    displayOptions: {
-      show: {
-        resource: ["video"],
-        operation: ["generate", "reference"],
-      },
-    },
-    options: [
-      { name: "1:1", value: "1:1" },
-      { name: "16:9", value: "16:9" },
-      { name: "21:9", value: "21:9" },
-      { name: "3:4", value: "3:4" },
-      { name: "4:3", value: "4:3" },
-      { name: "9:16", value: "9:16" },
-      { name: "Adaptive", value: "adaptive" },
-    ],
-    description:
-      "Text generation requires a fixed ratio. Frame animation uses adaptive.",
-  },
+  ...videoSettings.map((field) => versioned(field, 1, { resource: ["video"] })),
+  versioned(aspectRatio, 1, {
+    resource: ["video"],
+    operation: ["generate", "reference"],
+  }),
   {
     displayName: "First Frame URL",
     name: "firstFrameUrl",
@@ -210,19 +219,7 @@ export const properties: INodeProperties[] = [
     required: true,
     description: "Public image URL, mm_file reference or image data URI",
   },
-  {
-    displayName: "Last Frame URL",
-    name: "lastFrameUrl",
-    type: "string",
-    default: "",
-    displayOptions: {
-      show: {
-        resource: ["video"],
-        operation: ["frames"],
-      },
-    },
-    description: "Optional ending frame",
-  },
+  versioned(lastFrame, 1, { resource: ["video"], operation: ["frames"] }),
   {
     displayName: "Image URLs",
     name: "imageUrls",
@@ -291,6 +288,9 @@ export const properties: INodeProperties[] = [
         default: "",
         description: "Optional public HTTPS webhook for final task status",
       },
+      ...videoSettings.map((field) => versioned(field, 1.1)),
+      versioned(aspectRatio, 1.1, { "/operation": ["generate", "reference"] }),
+      versioned(lastFrame, 1.1, { "/operation": ["frames"] }),
     ],
   },
   {

@@ -40,6 +40,8 @@ The token is masked, stored in n8n's credential store and sent as a Bearer token
 
 This node exposes the published `MiniMax-H3` model at 768P or 2K for 4–15 seconds. It does not expose H3 Max, prompt enhancement or regeneration. The default is 768P, four seconds and a 16:9 ratio.
 
+On node version 1.1, open **Options** to change the model, resolution, duration, or aspect ratio where offered. **Animate Frames** keeps **First Frame URL** on the main form and offers **Last Frame URL** in Options. **Reference to Video** keeps all three reference inputs on the main form. Version 1 workflows keep their original parameter layout.
+
 - Text prompts are required and limited to 7000 characters. Text-only generation requires a fixed aspect ratio.
 - Frame animation requires a first frame, allows an optional last frame, and uses the adaptive ratio. Frame inputs are separate from reference inputs.
 - Reference mode accepts up to nine images, three videos and three audio files, with at most 12 reference files total. Media availability and format constraints are validated by the service.

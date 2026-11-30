@@ -1,5 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const { NodeHelpers } = require("n8n-workflow");
 const { Minimax } = require("../dist/nodes/Minimax/Minimax.node.js");
 const { taskResult } = require("../dist/nodes/Minimax/helpers.js");
 const {
@@ -27,7 +28,7 @@ function context(parameters, responses = [], options = {}) {
     getNode: () => ({
       name: "Test",
       type: "@acedatacloud/n8n-nodes-minimax.minimax",
-      typeVersion: 1,
+      typeVersion: options.typeVersion ?? 1,
       parameters: {},
       position: [0, 0],
     }),
@@ -77,6 +78,196 @@ test("creation submits exactly once with async=true and preserves selected model
     traceId: "trace",
   });
   assert.deepEqual(out[0].pairedItem, { item: 0 });
+});
+test("the native editor shows version-specific settings and keeps operation inputs visible", () => {
+  const description = node.description;
+  assert.deepEqual(description.version, [1, 1.1]);
+  for (const typeVersion of description.version) {
+    for (const operation of ["generate", "frames", "reference"]) {
+      const inputs = { resource: "video", operation };
+      const nativeNode = { typeVersion };
+      const visible = description.properties.filter((property) =>
+        NodeHelpers.displayParameter(inputs, property, nativeNode, description),
+      );
+      const fields = visible
+        .find((property) => property.name === "options")
+        .options.filter((property) =>
+          NodeHelpers.displayParameter(
+            {},
+            property,
+            nativeNode,
+            description,
+            inputs,
+          ),
+        )
+        .map((property) => property.name);
+      const applicable = [
+        "model",
+        "resolution",
+        "duration",
+        operation === "frames" ? "lastFrameUrl" : "ratio",
+      ];
+      for (const name of [
+        "model",
+        "resolution",
+        "duration",
+        "lastFrameUrl",
+        "ratio",
+      ]) {
+        assert.equal(
+          visible.some((property) => property.name === name),
+          typeVersion === 1 && applicable.includes(name),
+        );
+        assert.equal(
+          fields.includes(name),
+          typeVersion === 1.1 && applicable.includes(name),
+        );
+      }
+      assert.equal(fields.includes("callbackUrl"), true);
+      assert.equal(
+        visible.find((property) => property.name === "prompt").required,
+        true,
+      );
+      assert.equal(
+        visible.find((property) => property.name === "firstFrameUrl")?.required,
+        operation === "frames" ? true : undefined,
+      );
+      for (const name of ["imageUrls", "videoUrls", "audioUrls"]) {
+        assert.equal(
+          visible.some((property) => property.name === name),
+          operation === "reference",
+        );
+      }
+    }
+    const taskFields = description.properties.filter((property) =>
+      NodeHelpers.displayParameter(
+        { resource: "task", operation: "get" },
+        property,
+        { typeVersion },
+        description,
+      ),
+    );
+    assert.equal(
+      taskFields.some((property) => property.name === "options"),
+      false,
+    );
+    assert.equal(
+      taskFields.find((property) => property.name === "taskId").required,
+      true,
+    );
+  }
+});
+test("version 1 and 1.1 produce identical requests and preserve the original task ID", async () => {
+  const description = node.description;
+  const parse = (parameters, typeVersion) =>
+    NodeHelpers.getNodeParameters(
+      description.properties,
+      parameters,
+      true,
+      false,
+      { typeVersion },
+      description,
+    );
+  const callbackUrl = "https://example.com/completed";
+  const settings = { model: "MiniMax-H3", resolution: "2K", duration: 9 };
+  const frame = {
+    firstFrameUrl: "https://example.com/first.png",
+    lastFrameUrl: "https://example.com/last.png",
+  };
+  const reference = {
+    imageUrls: "https://example.com/frame.png",
+    videoUrls: "https://example.com/reference.mp4",
+    audioUrls: "https://example.com/reference.mp3",
+  };
+  for (const [operation, inputs, optional, ratio] of [
+    ["generate", {}, { ratio: "9:16" }, "9:16"],
+    [
+      "frames",
+      { firstFrameUrl: frame.firstFrameUrl },
+      { lastFrameUrl: frame.lastFrameUrl },
+      "adaptive",
+    ],
+    ["reference", reference, { ratio: "adaptive" }, "adaptive"],
+  ]) {
+    const selection = { ...settings, ...optional };
+    const input = {
+      resource: "video",
+      operation,
+      prompt: create.prompt,
+      ...inputs,
+    };
+    const response = { task_id: "original-task", trace_id: "trace" };
+    const old = context(
+      parse({ ...input, ...selection, options: { callbackUrl } }, 1),
+      [response],
+    );
+    const current = context(
+      parse({ ...input, options: { ...selection, callbackUrl } }, 1.1),
+      [response],
+      { typeVersion: 1.1 },
+    );
+    const oldResult = await node.execute.call(old);
+    const result = await node.execute.call(current);
+    assert.deepEqual(current.calls, old.calls);
+    assert.deepEqual(result, oldResult);
+    assert.equal(current.calls.length, 1);
+    const body = current.calls[0].body;
+    assert.equal(body.resolution, "2K");
+    assert.equal(body.duration, 9);
+    assert.equal(body.ratio, ratio);
+    assert.equal(body.callback_url, callbackUrl);
+    assert.equal(body.async, true);
+    if (operation === "frames") {
+      assert.equal(body.content.at(-1).role, "last_frame");
+      assert.equal(body.content.at(-1).image_url.url, frame.lastFrameUrl);
+    }
+    const check = context(
+      { resource: "task", operation: "get", taskId: result[0][0].json.taskId },
+      [
+        {
+          task: {
+            id: "original-task",
+            status: "succeeded",
+            content: { url: "https://example.com/video.mp4" },
+          },
+        },
+      ],
+      { typeVersion: 1.1 },
+    );
+    const [lookedUp] = await node.execute.call(check);
+    assert.equal(check.calls.length, 1);
+    assert.equal(check.calls[0].url, "https://api.acedata.cloud/minimax/tasks");
+    assert.deepEqual(check.calls[0].body, {
+      action: "retrieve",
+      id: "original-task",
+    });
+    assert.equal(lookedUp[0].json.taskId, result[0][0].json.taskId);
+  }
+});
+test("defaults and required reference checks do not change between form versions", async () => {
+  const input = {
+    resource: "video",
+    operation: "generate",
+    prompt: create.prompt,
+  };
+  const response = [{ task_id: "new" }];
+  const old = context({ ...input, options: { resolution: "2K" } }, response);
+  const current = context({ ...input, resolution: "2K" }, response, {
+    typeVersion: 1.1,
+  });
+  await node.execute.call(old);
+  await node.execute.call(current);
+  assert.deepEqual(current.calls, old.calls);
+  const body = current.calls[0].body;
+  assert.equal(body.model, "MiniMax-H3");
+  assert.equal(body.resolution, "768P");
+  assert.equal(body.duration, 4);
+  assert.equal(body.ratio, "16:9");
+  for (const operation of ["frames", "reference"]) {
+    const failure = context({ ...input, operation }, [], { typeVersion: 1.1 });
+    await assert.rejects(node.execute.call(failure), /required|at least one/);
+    assert.equal(failure.calls.length, 0);
+  }
 });
 test("credentials are masked and the test only queries an empty batch", () => {
   const c = new AceDataMinimaxApi();

@@ -25,16 +25,12 @@
       "id": "create",
       "name": "Create",
       "type": "@acedatacloud/n8n-nodes-minimax.minimax",
-      "typeVersion": 1,
+      "typeVersion": 1.1,
       "position": [220, 0],
       "parameters": {
         "resource": "video",
         "operation": "frames",
-        "model": "MiniMax-H3",
         "prompt": "Animate the scene with a gentle camera push-in",
-        "resolution": "768P",
-        "duration": 4,
-        "ratio": "16:9",
         "simplify": true,
         "firstFrameUrl": "https://cdn.acedata.cloud/b1c82e4937.png"
       },
@@ -83,7 +79,7 @@
       "id": "get-task",
       "name": "Get Task",
       "type": "@acedatacloud/n8n-nodes-minimax.minimax",
-      "typeVersion": 1,
+      "typeVersion": 1.1,
       "position": [880, 0],
       "parameters": {
         "resource": "task",
