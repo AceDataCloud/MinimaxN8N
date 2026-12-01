@@ -1,0 +1,68 @@
+[
+  {
+    "slug": "gpt-image",
+    "repo": "GPTImageN8N",
+    "version": "0.1.4",
+    "git_head": "7fab11524f2ae62a97b359d37d050bb9630b973b",
+    "package": "@acedatacloud/n8n-nodes-gpt-image",
+    "node_type": "gptImage",
+    "node_version": 1,
+    "workflow_file": "tests/load-workflow.json",
+    "workflow_id": "aceGptImageSmokeTest"
+  },
+  {
+    "slug": "happyhorse",
+    "repo": "HappyHorseN8N",
+    "version": "0.1.3",
+    "git_head": "4512ee079ef72070e09888141ead3dfebe904a77",
+    "package": "@acedatacloud/n8n-nodes-happyhorse",
+    "node_type": "happyHorse",
+    "node_version": 1,
+    "workflow_file": "tests/load-workflow.json",
+    "workflow_id": "aceHappyHorseSmokeTest"
+  },
+  {
+    "slug": "media",
+    "repo": "MediaN8N",
+    "version": "0.1.2",
+    "git_head": "8e85f4717a7de2e32501655009a7b0a32811fc7c",
+    "package": "@acedatacloud/n8n-nodes-media",
+    "node_type": "aceDataCloud",
+    "node_version": 1,
+    "workflow_file": "examples/get-task.json",
+    "workflow_id": "aceMediaGetTask"
+  },
+  {
+    "slug": "minimax",
+    "repo": "MinimaxN8N",
+    "version": "0.1.3",
+    "git_head": "7b0d8a4ecc83586382749b2c2c94582b0ac2500f",
+    "package": "@acedatacloud/n8n-nodes-minimax",
+    "node_type": "minimax",
+    "node_version": 1.1,
+    "workflow_file": "tests/load-workflow.json",
+    "workflow_id": "aceMinimaxSmokeTest"
+  },
+  {
+    "slug": "seedance",
+    "repo": "SeedanceN8N",
+    "version": "0.1.5",
+    "git_head": "a3a890982583472e4f7a095770bc4ce23729c17f",
+    "package": "@acedatacloud/n8n-nodes-seedance",
+    "node_type": "seedance",
+    "node_version": 1,
+    "workflow_file": "tests/load-workflow.json",
+    "workflow_id": "aceSeedanceSmokeTest"
+  },
+  {
+    "slug": "tripo",
+    "repo": "TripoN8N",
+    "version": "0.1.1",
+    "git_head": "50066f278cf8489eb85e8ecff77bdcff43856556",
+    "package": "@acedatacloud/n8n-nodes-tripo",
+    "node_type": "tripo",
+    "node_version": 1,
+    "workflow_file": "tests/load-workflow.json",
+    "workflow_id": "aceTripoSmokeTest"
+  }
+]

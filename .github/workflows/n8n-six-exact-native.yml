@@ -1,0 +1,66 @@
+name: Six exact n8n releases on current stable host
+on:
+  push:
+    branches: [ci/n8n-six-exact-native-20261201]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        product: [gpt-image, happyhorse, media, minimax, seedance, tripo]
+    env:
+      PRODUCT: ${{ matrix.product }}
+      N8N_IMAGE: n8nio/n8n:2.49.9@sha256:928aece384343f401b41254deb749773ac0eae50a2b9cbd54b130833746d0894
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Download exact public npm release and query workflow
+        run: |
+          mkdir artifacts
+          python3 .ci/verify-releases.py .ci/release-targets.json artifacts "$PRODUCT"
+      - name: Run official n8n attested-source package security scanner
+        run: |
+          set -o pipefail
+          release=$(jq -r '.package+"@"+.version' "artifacts/$PRODUCT/receipt.json")
+          npx --yes @n8n/scan-community-package@0.38.0 "$release" | tee "artifacts/$PRODUCT/scan.log"
+          grep -F 'has passed all security checks' "artifacts/$PRODUCT/scan.log"
+      - name: Install exact npm bytes and run existing query workflow without credentials
+        run: |
+          set -o pipefail
+          docker run --rm --network none \
+            -e N8N_DIAGNOSTICS_ENABLED=false -e N8N_VERSION_NOTIFICATIONS_ENABLED=false \
+            -e N8N_TEMPLATES_ENABLED=false -e N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true \
+            -v "$PWD/artifacts/$PRODUCT:/proof:ro" --entrypoint sh "$N8N_IMAGE" -ec '
+              mkdir -p /home/node/.n8n/nodes
+              cd /home/node/.n8n/nodes
+              npm install --ignore-scripts --legacy-peer-deps --offline --no-audit --no-fund /proof/package.tgz
+              pkg=$(node -p "const r=require(\"/proof/receipt.json\");r.package+\"@\"+r.version")
+              npm ls "$pkg" --depth=0
+              test "$(n8n --version)" = "2.49.9"
+              echo "Host $(n8n --version)"
+              n8n import:workflow --input=/proof/workflow.json
+              workflow_id=$(node -p "require(\"/proof/workflow.json\").id")
+              if n8n execute --id="$workflow_id" >/tmp/execution.log 2>&1; then
+                cat /tmp/execution.log >&2
+                echo "Expected task node to stop at the missing credential" >&2
+                exit 1
+              fi
+              cat /tmp/execution.log
+              if grep -Eiq "unrecognized node|unknown node|cannot find module|error loading|failed to load" /tmp/execution.log; then exit 1; fi
+              grep -Eiq "credential.*(not set|not found|missing|not configured|not available|required)|no credential|does not have any credentials" /tmp/execution.log
+              echo "PASS: exact public archive installed and its query node reached credential validation in the isolated n8n host"
+            ' | tee "artifacts/$PRODUCT/host.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proof-${{ matrix.product }}
+          path: |
+            artifacts/${{ matrix.product }}/receipt.json
+            artifacts/${{ matrix.product }}/scan.log
+            artifacts/${{ matrix.product }}/host.log
