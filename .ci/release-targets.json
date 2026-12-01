@@ -50,7 +50,7 @@
     "git_head": "a3a890982583472e4f7a095770bc4ce23729c17f",
     "package": "@acedatacloud/n8n-nodes-seedance",
     "node_type": "seedance",
-    "node_version": 1,
+    "node_version": 1.1,
     "workflow_file": "tests/load-workflow.json",
     "workflow_id": "aceSeedanceSmokeTest"
   },
