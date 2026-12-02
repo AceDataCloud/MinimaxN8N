@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- Correct the General Application key setup instructions in the packaged README.
+
 ## 0.1.3
 
 - Add node version 1.1 with optional generation settings and the ending frame in Options. Version 1 workflows keep their existing form, inputs, and request defaults.
