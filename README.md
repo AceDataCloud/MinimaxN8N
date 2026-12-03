@@ -46,7 +46,7 @@ On node version 1.1, open **Options** to change the model, resolution, duration,
 - Frame animation requires a first frame, allows an optional last frame, and uses the adaptive ratio. Frame inputs are separate from reference inputs.
 - Reference mode accepts up to nine images, three videos and three audio files, with at most 12 reference files total. Media availability and format constraints are validated by the service.
 - Public HTTP(S) URLs, existing `mm_file://` references, and matching image/video/audio Base64 data URIs are supported. The node does not upload local files.
-- The native task API returns `{ "task": {...} }` for a single query. Simplified results expose completed video content as `data.url`, preserve `usage`, and terminate polling for failure or cancellation. Raw output returns the native task object.
+- The native task API returns `{ "task": {...} }` for a single query. Simplified results expose completed video content as `data.url`, preserve `usage`, and terminate polling for failure or cancellation. A task reported as succeeded without a video URL is treated as failed. Results must match the requested task IDs. Raw output returns the native task object for a matching ID.
 
 Additional examples: [frame animation](examples/animate-frames.json), [reference generation](examples/reference-video.json).
 

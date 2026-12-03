@@ -104,10 +104,14 @@ export function callback(options: IDataObject, body: IDataObject): void {
 export function taskResult(record: IDataObject): IDataObject {
   const status = String(record.status ?? "").toLowerCase();
   const cancelled = ["cancelled", "canceled"].includes(status);
-  const failed = cancelled || status === "failed" || Boolean(record.error);
+  const serviceFailed = cancelled || status === "failed" || Boolean(record.error);
+  const content = object(record.content);
+  const hasVideo = typeof content.url === "string" && !!content.url.trim();
+  const missingVideo = !serviceFailed && status === "succeeded" && !hasVideo;
+  const failed = serviceFailed || missingVideo;
   const complete = !failed && status === "succeeded";
   return {
-    taskId: record.id ?? "",
+    taskId: record.id ?? record.task_id ?? "",
     status: cancelled
       ? "cancelled"
       : failed
@@ -118,7 +122,14 @@ export function taskResult(record: IDataObject): IDataObject {
     finished: failed || complete,
     successful: failed ? false : complete ? true : null,
     data: complete ? (record.content ?? null) : null,
-    error: record.error ?? null,
+    error:
+      record.error ??
+      (missingVideo
+        ? {
+            code: "missing_video",
+            message: "The task completed without a video URL",
+          }
+        : null),
     usage: record.usage ?? null,
     nativeStatus: status,
     model: record.model ?? null,

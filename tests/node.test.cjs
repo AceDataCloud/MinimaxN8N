@@ -477,3 +477,47 @@ test("native failed and cancelled states terminate polling and keep errors", () 
     assert.equal(result.data, null);
   }
 });
+
+test("a succeeded task without a video URL fails instead of producing an empty success", async () => {
+  for (const content of [undefined, null, {}, { url: "" }, { url: "  " }, { url: 42 }]) {
+    const result = taskResult({ id: "a", status: "succeeded", content });
+    assert.equal(result.status, "failed");
+    assert.equal(result.finished, true);
+    assert.equal(result.successful, false);
+    assert.equal(result.data, null);
+    assert.equal(result.error.code, "missing_video");
+    assert.equal(result.nativeStatus, "succeeded");
+  }
+  const task = { id: "a", status: "succeeded", content: {} };
+  const [simplified] = await node.execute.call(
+    context({ resource: "task", operation: "get", taskId: "a" }, [{ task }]),
+  );
+  assert.equal(simplified[0].json.successful, false);
+  const [raw] = await node.execute.call(
+    context({ resource: "task", operation: "get", taskId: "a", simplify: false }, [{ task }]),
+  );
+  assert.deepEqual(raw[0].json, task);
+});
+
+test("single and batch queries reject responses for unrequested tasks", async () => {
+  for (const simplify of [true, false]) {
+    const single = context(
+      { resource: "task", operation: "get", taskId: "original", simplify },
+      [{ task: { id: "other", status: "succeeded", content: { url: "https://example.com/other.mp4" } } }],
+    );
+    await assert.rejects(node.execute.call(single), /task ID that was not requested/);
+    assert.deepEqual(single.calls[0].body, { action: "retrieve", id: "original" });
+    assert.equal(single.calls.length, 1);
+  }
+  const batch = context(
+    { resource: "task", operation: "getMany", taskIds: "a,b" },
+    [{ items: [{ id: "a" }, { id: "other" }] }],
+  );
+  await assert.rejects(node.execute.call(batch), /task ID that was not requested/);
+  const reordered = context(
+    { resource: "task", operation: "getMany", taskIds: "a,b,c" },
+    [{ items: [{ id: "c" }, { task_id: "a" }] }],
+  );
+  const [out] = await node.execute.call(reordered);
+  assert.deepEqual(out.map((item) => item.json.taskId), ["c", "a"]);
+});
