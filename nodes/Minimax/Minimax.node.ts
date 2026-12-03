@@ -49,20 +49,22 @@ export class Minimax implements INodeType {
         ) as boolean;
         if (resource === "task") {
           let body: IDataObject;
-          if (operation === "get")
+          let requestedIds: string[];
+          if (operation === "get") {
+            requestedIds = [
+              requiredText(this.getNodeParameter("taskId", index), "Task ID"),
+            ];
             body = {
               action: "retrieve",
-              id: requiredText(
-                this.getNodeParameter("taskId", index),
-                "Task ID",
-              ),
+              id: requestedIds[0],
             };
-          else if (operation === "getMany")
+          } else if (operation === "getMany") {
+            requestedIds = taskIds(this.getNodeParameter("taskIds", index));
             body = {
               action: "retrieve_batch",
-              ids: taskIds(this.getNodeParameter("taskIds", index)),
+              ids: requestedIds,
             };
-          else
+          } else
             throw new NodeOperationError(
               this.getNode(),
               "Select a supported task operation",
@@ -81,10 +83,25 @@ export class Minimax implements INodeType {
               "The service returned an unexpected task list",
             );
           const valid = records.map((record) => object(record));
-          if (valid.some((record) => !record.id && !record.task_id))
+          if (
+            valid.some((record) => {
+              const id = record.id ?? record.task_id;
+              return typeof id !== "string" || !id.trim();
+            })
+          )
             throw new NodeOperationError(
               this.getNode(),
               "The task was not found. Check the task ID and API credential",
+            );
+          if (
+            valid.some((record) => {
+              const id = record.id ?? record.task_id;
+              return !requestedIds.includes(id as string);
+            })
+          )
+            throw new NodeOperationError(
+              this.getNode(),
+              "The service returned a task ID that was not requested",
             );
           result.push(
             ...output(
